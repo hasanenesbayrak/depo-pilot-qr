@@ -1,1 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEPO PILOT PRO - QR</title>
 
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 20px;
+  background: #10283e;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 {
+  font-size: 26px;
+}
+.designer {
+  color: #39FF14;
+  font-weight: bold;
+  font-style: italic;
+}
+#reader {
+  width: 100%;
+  max-width: 500px;
+  margin: 25px auto;
+  overflow: hidden;
+  border-radius: 12px;
+}
+button {
+  width: 100%;
+  max-width: 350px;
+  padding: 16px;
+  margin: 8px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+}
+button:disabled {
+  opacity: 0.5;
+}
+#result {
+  padding: 20px;
+  font-size: 20px;
+  color: #39FF14;
+  overflow-wrap: anywhere;
+}
+#status {
+  padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>DEPO PILOT PRO</h1>
+<div class="designer">Designer HEB</div>
+
+<h2>QR OKUT</h2>
+
+<div id="reader"></div>
+
+<button id="start" onclick="kameraAc()">
+  KAMERAYI AÇ
+</button>
+
+<button id="stop" onclick="kameraKapat()"
+style="background:#dc2626" disabled>
+  KAMERAYI KAPAT
+</button>
+
+<div id="status">Kamera hazır.</div>
+<div id="result"></div>
+
+<script>
+let scanner = null;
+let okundu = false;
+
+const statusEl = document.getElementById("status");
+const resultEl = document.getElementById("result");
+const startBtn = document.getElementById("start");
+const stopBtn = document.getElementById("stop");
+
+async function kameraAc() {
+  startBtn.disabled = true;
+  okundu = false;
+  resultEl.textContent = "";
+  statusEl.textContent = "Kamera açılıyor...";
+
+  try {
+    if (!window.isSecureContext) {
+      throw new Error("HTTPS bağlantısı gerekli.");
+    }
+
+    scanner = new Html5Qrcode("reader");
+
+    await scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 220, height: 220 }
+      },
+      async function(kod) {
+        if (okundu) return;
+        okundu = true;
+
+        resultEl.textContent = kod;
+
+        if (navigator.vibrate) {
+          navigator.vibrate(150);
+        }
+
+        await kameraKapat();
+        statusEl.textContent = "QR başarıyla okundu.";
+      },
+      function() {}
+    );
+
+    stopBtn.disabled = false;
+    statusEl.textContent = "QR kodunu kameraya göster.";
+
+  } catch (hata) {
+    statusEl.textContent = "Kamera hatası: " + hata;
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  }
+}
+
+async function kameraKapat() {
+  try {
+    if (scanner && scanner.isScanning) {
+      await scanner.stop();
+      scanner.clear();
+    }
+    statusEl.textContent = "Kamera kapatıldı.";
+  } catch (hata) {
+    statusEl.textContent = String(hata);
+  } finally {
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  }
+}
+</script>
+
+</body>
+</html>
